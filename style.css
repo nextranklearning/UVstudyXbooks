@@ -27,7 +27,32 @@ nav{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:700}nav 
 .channel-icon{width:72px;height:72px;flex:0 0 72px;border-radius:18px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
 .whatsapp-icon{background:#25d366}.telegram-icon{background:#28a9df}.youtube-icon{background:#ff0b16}
 .channel-copy{min-width:0;flex:1}.channel-copy h3{margin:0 0 4px;font-size:24px;line-height:1.15}.channel-copy p{margin:0 0 13px;color:var(--muted);font-size:15px}
-.channel-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:11px;color:#fff;font-weight:800;font-size:14px}.whatsapp-btn{background:#25c76a}.telegram-btn{background:#28a9df}.youtube-btn{background:#ff0b16}
+.
+.channel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 34px;
+  border-radius: 999px;
+  color: #fff !important;
+  font-weight: 900;
+  font-size: 22px;
+  border: none;
+  box-shadow: 0 12px 28px rgba(0,0,0,.15);
+}
+
+.whatsapp-btn {
+  background: #25d366 !important;
+}
+
+.youtube-btn {
+  background: #ff0b16 !important;
+}
+
+.telegram-btn {
+  background: #28a9df !important;
+}
+
 .channel-controls{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-left:18px}
 .slider-arrows{display:flex;gap:10px}.channel-arrow{width:42px;height:42px;border:1px solid #dce5ef;background:#fff;border-radius:50%;font-size:30px;line-height:1;color:#35506f;cursor:pointer}.channel-arrow:hover{background:#f5f9ff}
 .switch-channel{border:1px solid #ff5360;background:#ff1724;color:#fff;border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer}.switch-channel span{font-size:18px;margin-left:5px}
