@@ -36,9 +36,9 @@ document.getElementById("year").textContent=new Date().getFullYear();
 const channelSlides=[...document.querySelectorAll(".channel-slide")];let activeChannel=0;
 const channelJoinButton=document.getElementById("channelJoinButton");
 const channelLinks=[
-  {url:"https://t.me/class11freebook",label:"Join Channel",buttonClass:"telegram-btn"},
+  {url:"https://t.me/+-LuCVehl9tY3NDll",label:"Join Channel",buttonClass:"telegram-btn"},
   {url:"https://whatsapp.com/channel/0029Vb9HMKTJf05TqvWPpc0k",label:"Join Channel",buttonClass:"whatsapp-btn"},
-  {url:"https://youtube.com/@uvstudyx?si=zHW6q_00SbitvGtC",label:"Subscribe Now",buttonClass:"youtube-btn"}
+  {url:"https://youtube.com/@uvstudyx_vip?si=fQ8tQuWaJG-arxqv",label:"Subscribe Now",buttonClass:"youtube-btn"}
 ];
 function showChannel(index){
   if(!channelSlides.length)return;
@@ -55,7 +55,7 @@ function changeChannel(step){showChannel(activeChannel+step);}
 showChannel(0);
 
 
-const ADMIN_PASSWORD="Bajiya@123";let tapCount=0,tapTimer=null;document.querySelector(".brand img").addEventListener("click",()=>{tapCount++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>tapCount=0,450);if(tapCount===2){tapCount=0;document.getElementById("loginModal").classList.add("show");setTimeout(()=>document.getElementById("adminPassword").focus(),50)}});
+const ADMIN_PASSWORD="UVbooks@2027";let tapCount=0,tapTimer=null;document.querySelector(".brand img").addEventListener("click",()=>{tapCount++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>tapCount=0,450);if(tapCount===2){tapCount=0;document.getElementById("loginModal").classList.add("show");setTimeout(()=>document.getElementById("adminPassword").focus(),50)}});
 function closeLogin(){document.getElementById("loginModal").classList.remove("show");document.getElementById("adminPassword").value="";document.getElementById("loginError").textContent=""}
 function loginAdmin(){if(document.getElementById("adminPassword").value===ADMIN_PASSWORD){closeLogin();renderAdminBooks();document.getElementById("adminModal").classList.add("show")}else document.getElementById("loginError").textContent="Incorrect password."}
 function closeAdmin(){document.getElementById("adminModal").classList.remove("show");closeBookForm()}
