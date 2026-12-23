@@ -27,7 +27,6 @@ nav{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:700}nav 
 .channel-icon{width:72px;height:72px;flex:0 0 72px;border-radius:18px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px}
 .whatsapp-icon{background:#25d366}.telegram-icon{background:#28a9df}.youtube-icon{background:#ff0b16}
 .channel-copy{min-width:0;flex:1}.channel-copy h3{margin:0 0 4px;font-size:24px;line-height:1.15}.channel-copy p{margin:0 0 13px;color:var(--muted);font-size:15px}
-.
 .channel-btn {
   display: inline-flex;
   align-items: center;
