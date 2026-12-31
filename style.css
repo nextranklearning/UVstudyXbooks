@@ -612,3 +612,12 @@ footer{background:#fff;color:#66738b;border-top:1px solid #e1e9f6}footer strong{
 /* Keep the Telegram welcome dialog consistent with the site's light appearance. */
 .telegram-popup-backdrop{background:rgba(24,43,82,.42)!important}.telegram-popup-card{background:#fff!important;border:1px solid #cfe4ff!important;box-shadow:0 30px 90px rgba(31,72,145,.22)!important}.telegram-popup-body{background:#fff!important;color:#172541!important}.telegram-popup-body p{color:#4d5e79}.telegram-popup-body h2{color:#172541}.telegram-popup-art{background:radial-gradient(circle at 18% 65%,rgba(0,165,255,.22),transparent 34%),radial-gradient(circle at 82% 25%,rgba(130,67,255,.18),transparent 32%),linear-gradient(135deg,#eaf7ff,#e9eaff 55%,#f4edff)!important}.telegram-popup-title-art{color:#172541!important;text-shadow:none!important}.telegram-popup-title-art span{color:#087fe9!important}.telegram-popup-close{background:#fff!important;color:#243653!important;border-color:#d5e4f7!important}
 @media(max-width:900px){.hero{grid-template-columns:1fr;min-height:0;padding-top:58px}.hero-copy{width:100%}}
+
+
+/* Admin book long-press reordering */
+.admin-reorder-tip{margin:0 0 12px;color:#667085;font-size:13px;line-height:1.45}
+.admin-book{position:relative;touch-action:pan-y;transition:background .15s,border-color .15s,transform .15s}
+.book-drag-handle{width:30px;min-width:30px;height:42px;display:grid;place-items:center;color:#667085;font-size:27px;font-weight:800;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:9px;background:#f2f6fb}
+.admin-book.is-reordering{z-index:5;border-color:#1687ff;background:#eef7ff;box-shadow:0 12px 28px rgba(22,135,255,.18);transform:scale(1.015);opacity:.96}
+.admin-book.is-reordering .book-drag-handle{background:#1687ff;color:#fff;cursor:grabbing}
+@media(max-width:520px){.book-drag-handle{width:26px;min-width:26px;height:38px;font-size:24px}.admin-book{gap:9px}.admin-book-info{min-width:0}.admin-book-info b{overflow-wrap:anywhere}}
