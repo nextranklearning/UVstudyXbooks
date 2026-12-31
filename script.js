@@ -175,6 +175,11 @@ function renderAdminBooks(){
 function bindAdminBookReordering(box){
   if(box.dataset.reorderBound==="yes")return;
   box.dataset.reorderBound="yes";
+  // Android Chrome may show its native long-press menu on drag handles.
+  // Suppress only that menu on the handle so the rest of the page remains normal.
+  box.addEventListener("contextmenu",e=>{
+    if(e.target.closest(".book-drag-handle")) e.preventDefault();
+  });
   box.addEventListener("pointerdown",e=>{
     const handle=e.target.closest(".book-drag-handle");
     if(!handle||!box.contains(handle))return;
