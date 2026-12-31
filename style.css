@@ -631,3 +631,12 @@ footer{background:#fff;color:#66738b;border-top:1px solid #e1e9f6}footer strong{
 .book-drag-handle:active{cursor:grabbing}
 .admin-book.is-reordering{transition:transform .12s ease,box-shadow .12s ease;background:#eef7ff}
 @media(max-width:520px){.admin-toolbar{align-items:stretch}.admin-logout-btn{padding:0 10px}.book-drag-handle{flex-basis:30px;width:30px}}
+
+
+/* Prevent the Android/Chrome native callout menu on the reorder grip only. */
+.book-drag-handle{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  touch-action:none;
+}
