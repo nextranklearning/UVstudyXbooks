@@ -15,15 +15,22 @@ function confirmTutorialWatched(){sessionStorage.setItem("uvstudyxTutorialComple
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeTutorial();toggleVisitorFilter(false);closeBookDetail()}});
 
 
-booksCollection.orderBy("createdAt","desc").onSnapshot(s=>{
+// Read the full collection without orderBy. Firestore orderBy excludes documents
+// that do not contain the ordered field, which can make older books disappear.
+// Sort locally so legacy records (including those without createdAt/orderIndex)
+// remain visible, while admin drag-order is respected once every book has it.
+booksCollection.onSnapshot(s=>{
   books=s.docs.map(d=>({id:d.id,...d.data()}));
-  // Once an admin has arranged the library, use the saved order everywhere.
-  if(books.length && books.every(b=>Number.isFinite(Number(b.orderIndex)))){
+  const hasSavedOrder=books.length>0&&books.every(b=>b.orderIndex!==undefined&&b.orderIndex!==null&&Number.isFinite(Number(b.orderIndex)));
+  if(hasSavedOrder){
     books.sort((a,b)=>Number(a.orderIndex)-Number(b.orderIndex));
+  }else{
+    const timeValue=v=>{if(!v)return 0;if(typeof v.toMillis==="function")return v.toMillis();const n=Date.parse(v);return Number.isFinite(n)?n:0};
+    books.sort((a,b)=>timeValue(b.createdAt)-timeValue(a.createdAt));
   }
   renderBooks();
-  if(document.getElementById("adminModal").classList.contains("show"))renderAdminBooks();
-},e=>{console.error(e);try{const x=JSON.parse(localStorage.getItem("classFreeBooks")||"[]");if(Array.isArray(x)){books=x;renderBooks()}}catch(_){} });
+  if(document.getElementById("adminModal")?.classList.contains("show"))renderAdminBooks();
+},e=>{console.error("Books load failed:",e);showToast("Books could not load. Check connection or Firestore access.");try{const x=JSON.parse(localStorage.getItem("classFreeBooks")||"[]");if(Array.isArray(x)){books=x;renderBooks()}}catch(_){} });
 
 function filteredBooks(){const q=normalize(searchTerm);return books.filter(b=>{const sub=inferSubject(b);const classes=Array.isArray(b.classes)?b.classes:(b.class?[b.class]:[]);const text=normalize(`${b.title} ${b.category} ${sub} ${classes.join(" ")}`);const classMatch=!visitorClasses.length||visitorClasses.some(c=>classes.some(x=>normalize(x).replace(/^class\s*/,"")===normalize(c).replace(/^class\s*/,"")||normalize(x).includes(normalize(c))));const subjectMatch=!visitorSubjects.length||visitorSubjects.some(s=>normalize(sub)===normalize(s)||normalize(b.subject||"")===normalize(s));return classMatch&&subjectMatch&&(activeSubject==="all"||sub===activeSubject)&&(!q||text.includes(q))})}
 function toggleVisitorFilter(force){const backdrop=document.getElementById("visitorFilterBackdrop");if(!backdrop)return;const open=typeof force==="boolean"?force:backdrop.hidden;backdrop.hidden=!open;document.body.classList.toggle("visitor-filter-open",open)}
@@ -74,72 +81,4 @@ document.addEventListener("DOMContentLoaded",()=>{const field=document.getElemen
 function updateBookImagePreview(url){const wrap=document.getElementById("bookImagePreview"),img=document.getElementById("bookImagePreviewImg");if(!wrap||!img)return;if(url&&/^https?:\/\//i.test(url)){img.src=url;wrap.hidden=false}else{img.removeAttribute("src");wrap.hidden=true}}
 document.addEventListener("DOMContentLoaded",()=>{const field=document.getElementById("bookImage");if(field)field.addEventListener("input",()=>updateBookImagePreview(field.value.trim()))});
 async function uploadBookCover(input){const file=input.files&&input.files[0];if(!file)return;const status=document.getElementById("imageUploadStatus");const button=document.querySelector(".image-pick-btn");if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";return}if(file.size>32*1024*1024){status.textContent="Image must be smaller than 32 MB.";return}status.textContent="Preparing image for fast upload…";if(button){button.disabled=true;button.textContent="Preparing…"}try{let uploadFile=file;/* Resize and convert large covers to WebP before upload to reduce upload time. */if(window.createImageBitmap){const bitmap=await createImageBitmap(file);const maxSide=1200;const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));if(scale<1||file.size>700*1024){const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.78));bitmap.close?.();if(blob&&blob.size<file.size){uploadFile=new File([blob],(file.name.replace(/\.[^.]+$/,"")||"book-cover")+".webp",{type:"image/webp",lastModified:Date.now()})}}}const sizeText=(uploadFile.size/1024/1024).toFixed(2);status.textContent=uploadFile===file?"Uploading cover…":"Optimized to "+sizeText+" MB. Uploading…";if(button)button.textContent="Uploading…";const data=new FormData();data.append("image",uploadFile);const response=await fetch("https://api.imgbb.com/1/upload?key=7d83be92b7a79360956fe92e170bfe99",{method:"POST",body:data});const result=await response.json();if(!response.ok||!result.success||!result.data?.url)throw new Error(result.error?.message||"Image upload failed");document.getElementById("bookImage").value=result.data.url;updateBookImagePreview(result.data.url);status.textContent="✓ Image uploaded. Cover URL added automatically."}catch(error){console.error("ImgBB upload error:",error);status.textContent="Upload failed. Check your internet/API key or paste an image URL manually."}finally{if(button){button.disabled=false;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><circle cx="9" cy="9" r="1.5"/><path d="m5 17 4.5-4.5 3 3L15 13l4 4"/></svg> Choose from Gallery'}}}
-async function saveBook(){const b={title:document.getElementById("bookTitle").value.trim(),subject:document.getElementById("bookSubject").value,classes:[...document.querySelectorAll("#bookClasses input[type=checkbox]:checked")].map(cb=>cb.value),category:document.getElementById("bookCategory").value.trim(),details:document.getElementById("bookDetails").value.trim(),image:document.getElementById("bookImage").value.trim(),download:document.getElementById("bookDownload").value.trim()};if(!b.title||!b.classes.length||!b.image||!b.download){alert("Please enter the book name, select at least one class/exam, add a cover image and download link.");return}try{if(editingBookId)await booksCollection.doc(editingBookId).update({...b,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});else await booksCollection.add({...b,orderIndex:books.length?Math.max(...books.map(x=>Number.isFinite(Number(x.orderIndex))?Number(x.orderIndex):-1))+1:0,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.Finst back=document.getElementById("bookDetailBackdrop");if(back)back.hidden=true;document.body.classList.remove("book-detail-open")}
-
-async function shareBook(raw){try{const d=JSON.parse(raw);const text=`📚 ${d.title}\n${d.subject}\n\n${location.href}`;if(navigator.share){await navigator.share({title:d.title,text,url:location.href})}else{await navigator.clipboard.writeText(text);showToast("Book link copied!")}}catch(e){if(e.name!=="AbortError")showToast("Unable to share on this device")}}
-function showToast(msg){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
-function handleSearch(v){searchTerm=v;renderBooks()}
-function clearSearch(){document.getElementById("bookSearch").value="";searchTerm="";renderBooks()}
-function setSubject(sub,el){activeSubject=sub;document.querySelectorAll("#subjectTabs button").forEach(b=>b.classList.toggle("active",b.dataset.subject===sub));if(sub!=="all"){const btn=[...document.querySelectorAll("#subjectTabs button")].find(b=>b.dataset.subject===sub);if(btn)btn.classList.add("active")}document.getElementById("books").scrollIntoView({behavior:"smooth",block:"start"});renderBooks()}
-function resetFilters(){toggleVisitorFilter(false);activeSubject="all";searchTerm="";visitorClasses=[];visitorSubjects=[];document.getElementById("bookSearch").value="";document.querySelectorAll("#visitorClassOptions input,#visitorSubjectOptions input").forEach(x=>x.checked=false);document.querySelectorAll("#subjectTabs button").forEach(b=>b.classList.toggle("active",b.dataset.subject==="all"));renderBooks()}
-function toggleMenu(){document.getElementById("nav").classList.toggle("open")}
-document.querySelectorAll("#nav a").forEach(a=>a.addEventListener("click",()=>document.getElementById("nav").classList.remove("open")));
-document.getElementById("year").textContent=new Date().getFullYear();
-const channelSlides=[...document.querySelectorAll(".channel-slide")];let activeChannel=0;
-const channelJoinButton=document.getElementById("channelJoinButton");
-const channelLinks=[
-  {url:"https://t.me/+-LuCVehl9tY3NDll",label:"Join Channel",buttonClass:"telegram-btn"},
-  {url:"https://whatsapp.com/channel/0029Vb9HMKTJf05TqvWPpc0k",label:"Join Channel",buttonClass:"whatsapp-btn"},
-  {url:"https://youtube.com/@uvstudyx_vip?si=fQ8tQuWaJG-arxqv",label:"Subscribe Now",buttonClass:"youtube-btn"}
-];
-function showChannel(index){
-  if(!channelSlides.length)return;
-  activeChannel=(index+channelSlides.length)%channelSlides.length;
-  channelSlides.forEach((slide,i)=>{slide.hidden=i!==activeChannel;slide.classList.toggle("active",i===activeChannel)});
-  if(channelJoinButton){
-    const current=channelLinks[activeChannel];
-    channelJoinButton.href=current.url;
-    channelJoinButton.className="channel-btn "+current.buttonClass;
-    channelJoinButton.innerHTML=current.label+' <span>›</span>';
-  }
-}
-function changeChannel(step){showChannel(activeChannel+step);}
-showChannel(0);
-
-
-const ADMIN_PASSWORD="UVbooks@2027";let tapCount=0,tapTimer=null;document.querySelector(".brand img").addEventListener("click",()=>{tapCount++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>tapCount=0,450);if(tapCount===2){tapCount=0;document.getElementById("loginModal").classList.add("show");setTimeout(()=>document.getElementById("adminPassword").focus(),50)}});
-function closeLogin(){document.getElementById("loginModal").classList.remove("show");document.getElementById("adminPassword").value="";document.getElementById("loginError").textContent=""}
-function loginAdmin(){if(document.getElementById("adminPassword").value===ADMIN_PASSWORD){closeLogin();renderAdminBooks();document.getElementById("adminModal").classList.add("show")}else document.getElementById("loginError").textContent="Incorrect password."}
-function closeAdmin(){document.getElementById("adminModal").classList.remove("show");closeBookForm()}
-function openBookForm(id=null){editingBookId=id;const form=document.getElementById("bookForm");form.hidden=false;document.getElementById("formTitle").textContent=id?"Edit Book":"Add New Book";const b=id?books.find(x=>x.id===id):{title:"",category:"",image:"",download:"",subject:"Physics",classes:[]};document.getElementById("bookTitle").value=b?.title||"";document.getElementById("bookSubject").value=inferSubject(b||{})||"Other";document.getElementById("bookCategory").value=b?.category||"";document.getElementById("bookDetails").value=b?.details||"";updateBookDetailsWordCount();const selectedClasses=Array.isArray(b?.classes)?b.classes:(b?.class?[b.class]:[]);document.querySelectorAll("#bookClasses input[type=checkbox]").forEach(cb=>cb.checked=selectedClasses.includes(cb.value));document.getElementById("bookImage").value=b?.image||"";document.getElementById("bookDownload").value=b?.download||"";document.getElementById("bookImageFile").value="";document.getElementById("imageUploadStatus").textContent="";updateBookImagePreview(b?.image||"");document.querySelector("#bookForm .primary").textContent=id?"Save Changes":"Add Book";form.scrollIntoView({behavior:"smooth",block:"start"})}
-function closeBookForm(){document.getElementById("bookForm").hidden=true;editingBookId=null}
-function updateBookDetailsWordCount(){const field=document.getElementById("bookDetails"),counter=document.getElementById("bookDetailsWordCount");if(!field||!counter)return;const count=field.value.trim()?field.value.trim().split(/\s+/).length:0;counter.textContent=count+" words";counter.classList.toggle("recommended",count>=200&&count<=250);}
-document.addEventListener("DOMContentLoaded",()=>{const field=document.getElementById("bookDetails");if(field)field.addEventListener("input",updateBookDetailsWordCount);});
-function updateBookImagePreview(url){const wrap=document.getElementById("bookImagePreview"),img=document.getElementById("bookImagePreviewImg");if(!wrap||!img)return;if(url&&/^https?:\/\//i.test(url)){img.src=url;wrap.hidden=false}else{img.removeAttribute("src");wrap.hidden=true}}
-document.addEventListener("DOMContentLoaded",()=>{const field=document.getElementById("bookImage");if(field)field.addEventListener("input",()=>updateBookImagePreview(field.value.trim()))});
-async function uploadBookCover(input){const file=input.files&&input.files[0];if(!file)return;const status=document.getElementById("imageUploadStatus");const button=document.querySelector(".image-pick-btn");if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";return}if(file.size>32*1024*1024){status.textContent="Image must be smaller than 32 MB.";return}status.textContent="Preparing image for fast upload…";if(button){button.disabled=true;button.textContent="Preparing…"}try{let uploadFile=file;/* Resize and convert large covers to WebP before upload to reduce upload time. */if(window.createImageBitmap){const bitmap=await createImageBitmap(file);const maxSide=1200;const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));if(scale<1||file.size>700*1024){const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.78));bitmap.close?.();if(blob&&blob.size<file.size){uploadFile=new File([blob],(file.name.replace(/\.[^.]+$/,"")||"book-cover")+".webp",{type:"image/webp",lastModified:Date.now()})}}}const sizeText=(uploadFile.size/1024/1024).toFixed(2);status.textContent=uploadFile===file?"Uploading cover…":"Optimized to "+sizeText+" MB. Uploading…";if(button)button.textContent="Uploading…";const data=new FormData();data.append("image",uploadFile);const response=await fetch("https://api.imgbb.com/1/upload?key=7d83be92b7a79360956fe92e170bfe99",{method:"POST",body:data});const result=await response.json();if(!response.ok||!result.success||!result.data?.url)throw new Error(result.error?.message||"Image upload failed");document.getElementById("bookImage").value=result.data.url;updateBookImagePreview(result.data.url);status.textContent="✓ Image uploaded. Cover URL added automatically."}catch(error){console.error("ImgBB upload error:",error);status.textContent="Upload failed. Check your internet/API key or paste an image URL manually."}finally{if(button){button.disabled=false;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><circle cx="9" cy="9" r="1.5"/><path d="m5 17 4.5-4.5 3 3L15 13l4 4"/></svg> Choose from Gallery'}}}
-async function saveBook(){const b={title:document.getElementById("bookTitle").value.trim(),subject:document.getElementById("bookSubject").value,classes:[...document.querySelectorAll("#bookClasses input[type=checkbox]:checked")].map(cb=>cb.value),category:document.getElementById("bookCategory").value.trim(),details:document.getElementById("bookDetails").value.trim(),image:document.getElementById("bookImage").value.trim(),download:document.getElementById("bookDownload").value.trim()};if(!b.title||!b.classes.length||!b.image||!b.download){alert("Please enter the book name, select at least one class/exam, add a cover image and download link.");return}try{if(editingBookId)await booksCollection.doc(editingBookId).update({...b,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});else await booksCollection.add({...b,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});closeBookForm();showToast(editingBookId?"Book updated":"Book added")}catch(e){console.error(e);alert("Book save failed. Check Firestore rules.")}}
-async function deleteBook(id){const b=books.find(x=>x.id===id);if(!b)return;if(confirm(`Delete “${b.title}” permanently?`))try{await booksCollection.doc(id).delete();showToast("Book deleted")}catch(e){alert("Delete failed. Check Firestore rules.")}}
-function renderAdminBooks(){const box=document.getElementById("adminBooks");box.innerHTML=books.length?books.map(b=>`<div class="admin-book"><img src="${escapeHtml(safeUrl(b.image))}" alt=""><div class="admin-book-info"><b>${escapeHtml(b.title)}</b><small>${escapeHtml(inferSubject(b))} • ${escapeHtml((Array.isArray(b.classes)?b.classes:(b.class?[b.class]:[])).join(", ")||"Class not set")} • ${escapeHtml(b.category||"")}</small></div><div class="admin-actions"><button class="small-btn" onclick="openBookForm('${escapeHtml(b.id)}')">Edit</button><button class="small-btn danger" onclick="deleteBook('${escapeHtml(b.id)}')">Delete</button></div></div>`).join(""):"<p class='admin-empty'>No books added yet.</p>"}
-renderBooks();
-
-
-// Telegram welcome popup: shown whenever the website opens.
-function openTelegramPopup(){
-  const popup=document.getElementById('telegramPopup');
-  if(!popup)return;
-  popup.classList.add('show');
-  popup.setAttribute('aria-hidden','false');
-  document.body.classList.add('popup-open');
-}
-function closeTelegramPopup(){
-  const popup=document.getElementById('telegramPopup');
-  if(!popup)return;
-  popup.classList.remove('show');
-  popup.setAttribute('aria-hidden','true');
-  document.body.classList.remove('popup-open');
-}
-document.addEventListener('DOMContentLoaded',()=>{
-  setTimeout(openTelegramPopup,120);
-});
-document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeTelegramPopup();});
+async function saveBook(){const b={title:document.getElementById("bookTitle").value.trim(),subject:document.getElementById("bookSubject").value,classes:[...document.querySelectorAll("#bookClasses input[type=checkbox]:checked")].map(cb=>cb.value),category:document.getElementById("bookCategory").value.trim(),details:document.getElementById("bookDetails").value.trim(),image:document.getElementById("bookImage").
