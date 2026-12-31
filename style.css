@@ -616,8 +616,18 @@ footer{background:#fff;color:#66738b;border-top:1px solid #e1e9f6}footer strong{
 
 /* Admin book long-press reordering */
 .admin-reorder-tip{margin:0 0 12px;color:#667085;font-size:13px;line-height:1.45}
-.admin-book{position:relative;touch-action:pan-y;transition:background .15s,border-color .15s,transform .15s}
+.admin-book{position:relative;touch-action:pan-y;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
 .book-drag-handle{width:30px;min-width:30px;height:42px;display:grid;place-items:center;color:#667085;font-size:27px;font-weight:800;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:9px;background:#f2f6fb}
 .admin-book.is-reordering{z-index:5;border-color:#1687ff;background:#eef7ff;box-shadow:0 12px 28px rgba(22,135,255,.18);transform:scale(1.015);opacity:.96}
 .admin-book.is-reordering .book-drag-handle{background:#1687ff;color:#fff;cursor:grabbing}
 @media(max-width:520px){.book-drag-handle{width:26px;min-width:26px;height:38px;font-size:24px}.admin-book{gap:9px}.admin-book-info{min-width:0}.admin-book-info b{overflow-wrap:anywhere}}
+
+/* Secure admin sign-in and touch-friendly manual ordering */
+#loginModal .modal-box input{width:100%;box-sizing:border-box;margin:7px 0;padding:13px 14px;border:1px solid #d8e0ea;border-radius:11px;font:inherit;outline-color:var(--blue)}
+.admin-toolbar{display:flex;gap:10px;align-items:center}
+.admin-toolbar .add-book-btn{flex:1}
+.admin-logout-btn{min-height:46px;padding:0 15px;font-weight:700}
+.book-drag-handle{border:0;flex:0 0 34px;width:34px;height:44px;touch-action:none;cursor:grab;font-family:inherit}
+.book-drag-handle:active{cursor:grabbing}
+.admin-book.is-reordering{transition:transform .12s ease,box-shadow .12s ease;background:#eef7ff}
+@media(max-width:520px){.admin-toolbar{align-items:stretch}.admin-logout-btn{padding:0 10px}.book-drag-handle{flex-basis:30px;width:30px}}
